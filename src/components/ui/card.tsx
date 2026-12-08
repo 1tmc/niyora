@@ -17,9 +17,9 @@ export function CardHeader({ title, description, action }: CardHeaderProps) {
   return (
     <header className="mb-4 flex items-start justify-between gap-4">
       <div>
-        <h3 className="text-base font-semibold text-[#19152B]">{title}</h3>
+        <h3 className="text-base font-semibold text-[var(--color-text)]">{title}</h3>
         {description ? (
-          <p className="mt-1 text-sm text-[#686477]">{description}</p>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{description}</p>
         ) : null}
       </div>
       {action ? <div>{action}</div> : null}

@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const callbackError = params.get("error") || params.get("error_description");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        throw signInError;
+      }
+
+      const redirectTo = params.get("redirectTo") || "/dashboard";
+      router.replace(redirectTo);
+      router.refresh();
+    } catch (submitError) {
+      const message = submitError instanceof Error ? submitError.message : "Unable to sign in.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4 py-10 sm:px-6">
+      <section className="surface-card w-full p-6 sm:p-7">
+        <h1 className="text-3xl font-semibold tracking-[-0.025em] text-[var(--color-text)]">Welcome back</h1>
+        <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Sign in to continue to your Niyora workspace.</p>
+
+        <form className="mt-6 space-y-4" onSubmit={onSubmit}>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-[var(--color-text)]">Email</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="input-base h-10"
+              placeholder="you@example.com"
+              required
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-[var(--color-text)]">Password</span>
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="input-base h-10"
+              placeholder="Enter your password"
+              required
+            />
+          </label>
+
+          {error ? <p className="text-sm text-[var(--color-error)]">{error}</p> : null}
+          {!error && callbackError ? (
+            <p className="text-sm text-[var(--color-error)]">{decodeURIComponent(callbackError)}</p>
+          ) : null}
+
+          <Button className="w-full" type="submit" disabled={loading}>
+            {loading ? "Signing in..." : "Sign in"}
+          </Button>
+        </form>
+
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <Link href="/forgot-password" className="text-[var(--color-primary)] hover:text-[var(--color-primary-hover)]">
+            Forgot password?
+          </Link>
+          <Link href="/signup" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text)]">
+            Create account
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}

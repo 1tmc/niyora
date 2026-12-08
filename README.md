@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Niyora
 
-## Getting Started
+Niyora is a Next.js App Router application for AI-powered document intelligence. It supports authenticated document upload, extraction, grounded Q&A, summaries, simplification, and secure per-user storage with Supabase.
 
-First, run the development server:
+## Tech Stack
+
+- Next.js 16 (App Router)
+- TypeScript + React
+- Supabase (Auth, Postgres, Storage, RLS)
+- OpenAI Chat Completions API (server-side only)
+
+## Environment Variables
+
+Create a local `.env.local` file:
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
+
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL` (defaults to `gpt-4o-mini` if you keep the sample)
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+## Supabase Setup
+
+1. Create a Supabase project.
+2. In project settings, copy:
+- Project URL -> `NEXT_PUBLIC_SUPABASE_URL`
+- Anon public key -> `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+3. Run the SQL migration in your Supabase SQL editor:
+- File: `supabase/migrations/202612090001_init.sql`
+4. Confirm tables exist:
+- `profiles`
+- `documents`
+- `conversations`
+- `messages`
+- `usage_records`
+5. Confirm storage bucket exists:
+- Bucket name: `documents`
+- Private bucket with policies from the migration.
+
+## Local Development
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Auth and Route Protection
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Public routes: `/`, `/login`, `/signup`, `/forgot-password`, `/reset-password`
+- Protected routes: `/dashboard` and children
+- Middleware redirects unauthenticated users from `/dashboard` to `/login`.
 
-## Learn More
+## API Surface (Supabase-backed)
 
-To learn more about Next.js, take a look at the following resources:
+- `POST /api/documents/ingest`
+- `GET /api/documents`
+- `GET|PATCH|DELETE /api/documents/:id`
+- `GET /api/documents/:id/download`
+- `GET /api/dashboard/stats`
+- `GET|POST /api/conversations`
+- `DELETE /api/conversations/:id`
+- `GET|POST /api/conversations/:id/messages`
+- `GET|PATCH /api/profile`
+- `POST /api/ai/ask`
+- `POST /api/ai/summaries`
+- `POST /api/ai/simplify`
+- `POST /api/ai/extract`
+- `POST /api/ai/rewrite`
+- `POST /api/ai/trial` (one-time guest trial)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Security Notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Never expose Supabase service role keys in the browser.
+- OpenAI calls are server-side only.
+- RLS is enabled for all app tables.
+- Storage access is constrained to object paths prefixed by authenticated user UUID.
 
-## Deploy on Vercel
+## Validation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Run checks:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```
+
+If build fails due to missing env vars, ensure `.env.local` is populated before running.

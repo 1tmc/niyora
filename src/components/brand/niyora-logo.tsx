@@ -39,7 +39,7 @@ export function NiyoraLogo({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2.5 text-[#19152B]",
+        "inline-flex items-center gap-2.5 text-[var(--color-text)] font-display",
         selectedSize.text,
         selectedSize.tracking,
         className,

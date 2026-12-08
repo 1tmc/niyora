@@ -8,9 +8,12 @@ type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
 };
 
 const badgeVariants: Record<BadgeVariant, string> = {
-  neutral: "bg-[#F4F0FF] text-[#5B3BE8] border-[#EAE8F0]",
-  success: "bg-[#ECF9F3] text-[#0D7A4E] border-[#BEE9D4]",
-  error: "bg-[#FDEEEE] text-[#A52A2A] border-[#F6CACA]",
+  neutral:
+    "bg-[rgb(var(--color-primary-rgb)_/_0.12)] text-[var(--color-primary)] border-[var(--color-border)]",
+  success:
+    "bg-[rgb(22_163_106_/_0.14)] text-[var(--color-success)] border-[rgb(22_163_106_/_0.3)]",
+  error:
+    "bg-[rgb(220_69_69_/_0.16)] text-[var(--color-error)] border-[rgb(220_69_69_/_0.3)]",
 };
 
 export function Badge({ className, variant = "neutral", ...props }: BadgeProps) {

@@ -11,10 +11,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#6D4AFF] text-white hover:bg-[#5B3BE8] border-[#6D4AFF] shadow-sm",
+    "border-[var(--color-primary)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] shadow-[var(--shadow-sm)]",
   secondary:
-    "bg-white text-[#19152B] border-[#EAE8F0] hover:bg-[#FAFAFC] shadow-sm",
-  ghost: "bg-transparent text-[#686477] border-transparent hover:bg-[#F4F0FF]",
+    "border-[var(--color-border)] bg-[var(--color-glass-strong)] text-[var(--color-text)] hover:bg-[var(--color-subtle-violet)] shadow-[var(--shadow-sm)]",
+  ghost:
+    "border-transparent bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-subtle-violet)] hover:text-[var(--color-text)]",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
