@@ -51,6 +51,10 @@ body {
   min-height: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   background: var(--color-page);
@@ -138,4 +142,10 @@ select {
   border-color: var(--color-border);
   background: var(--color-subtle-violet);
   color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
