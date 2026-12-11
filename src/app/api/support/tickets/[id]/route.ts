@@ -17,7 +17,7 @@ function toStatusLabel(value: string) {
 
 async function buildSignedAttachments(
   paths: string[],
-  createSignedUrl: (path: string) => Promise<{ data?: { signedUrl?: string }; error?: unknown }>,
+  createSignedUrl: (path: string) => Promise<{ data?: { signedUrl?: string } | null; error?: unknown | null }>,
 ) {
   const items = await Promise.all(
     paths.map(async (path) => {
