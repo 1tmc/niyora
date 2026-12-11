@@ -4,11 +4,36 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast-provider";
 import { createClient } from "@/lib/supabase/client";
+
+function displayNameFromUser(email: string, fullName: unknown) {
+  if (typeof fullName === "string" && fullName.trim().length > 0) {
+    return fullName.trim();
+  }
+
+  const [namePrefix] = email.split("@");
+  return namePrefix || "there";
+}
+
+function toLoginErrorMessage(message: string) {
+  const lower = message.toLowerCase();
+
+  if (lower.includes("invalid login credentials")) {
+    return "Email or password is incorrect. Please try again.";
+  }
+
+  if (lower.includes("email not confirmed")) {
+    return "Please verify your email before signing in.";
+  }
+
+  return "We could not sign you in right now. Please try again in a moment.";
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const params = useSearchParams();
+  const toast = useToast();
   const callbackError = params.get("error") || params.get("error_description");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +47,7 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -31,12 +56,23 @@ export default function LoginPage() {
         throw signInError;
       }
 
+      const userEmail = data.user?.email ?? email.trim();
+      const fullName = data.user?.user_metadata?.full_name;
+      const displayName = displayNameFromUser(userEmail, fullName);
+
+      toast.success(
+        `Welcome ${displayName}`,
+        "You are signed in to your Niyora AI workspace.",
+      );
+
       const redirectTo = params.get("redirectTo") || "/dashboard";
       router.replace(redirectTo);
       router.refresh();
     } catch (submitError) {
-      const message = submitError instanceof Error ? submitError.message : "Unable to sign in.";
+      const rawMessage = submitError instanceof Error ? submitError.message : "Unable to sign in.";
+      const message = toLoginErrorMessage(rawMessage);
       setError(message);
+      toast.error("Sign in failed", message);
     } finally {
       setLoading(false);
     }

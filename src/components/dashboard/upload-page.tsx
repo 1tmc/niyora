@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast-provider";
 import { cn } from "@/lib/cn";
 
 type ProcessingState = "idle" | "processing" | "ready";
@@ -50,9 +51,28 @@ function validateFile(file: File) {
   return null;
 }
 
+function toUploadErrorMessage(message: string) {
+  const lower = message.toLowerCase();
+
+  if (lower.includes("too many upload attempts")) {
+    return "Too many upload attempts. Please wait a minute and try again.";
+  }
+
+  if (lower.includes("unsupported") || lower.includes("pdf") || lower.includes("txt")) {
+    return "Only PDF or TXT files are supported right now.";
+  }
+
+  if (lower.includes("too large") || lower.includes("20 mb")) {
+    return "This file is too large. Please upload a file under 20 MB.";
+  }
+
+  return "We could not upload your document right now. Please try again.";
+}
+
 export function UploadPage() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<number | null>(null);
+  const toast = useToast();
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -121,6 +141,7 @@ export function UploadPage() {
     if (validationError) {
       clearSelectedFile();
       setErrorMessage(validationError);
+      toast.error("Upload error", validationError);
       return;
     }
 
@@ -210,13 +231,19 @@ export function UploadPage() {
 
       setUploadMessage("Document uploaded and processed. You can now use Ask AI and AI Summaries from your library.");
       setProcessingState("ready");
+      toast.success(
+        "Document uploaded",
+        "Your document is ready for Ask AI, Summaries, Simplify, and Extract.",
+      );
     } catch (uploadError) {
       setProcessingState("idle");
+      const rawMessage =
+        uploadError instanceof Error ? uploadError.message : "Unable to process this document.";
+      const message = toUploadErrorMessage(rawMessage);
       setErrorMessage(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "Unable to process this document.",
+        message,
       );
+      toast.error("Upload failed", message);
     }
   };
 

@@ -4,11 +4,36 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast-provider";
 import { buildAppUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/client";
 
+function displayNameForSignup(fullName: string, email: string) {
+  if (fullName.trim().length > 0) {
+    return fullName.trim();
+  }
+
+  const [namePrefix] = email.split("@");
+  return namePrefix || "there";
+}
+
+function toSignupErrorMessage(message: string) {
+  const lower = message.toLowerCase();
+
+  if (lower.includes("already registered") || lower.includes("already exists")) {
+    return "This email is already in use. Try signing in instead.";
+  }
+
+  if (lower.includes("password")) {
+    return "Please use a stronger password with at least 8 characters.";
+  }
+
+  return "We could not create your account right now. Please try again.";
+}
+
 export default function SignupPage() {
   const router = useRouter();
+  const toast = useToast();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,18 +66,30 @@ export default function SignupPage() {
         throw signUpError;
       }
 
+      const userEmail = data.user?.email ?? email.trim();
+      const displayName = displayNameForSignup(fullName, userEmail);
+
       if (data.user && !data.session) {
-        setInfo("Account created. Please verify your email before signing in.");
+        const infoMessage = "Account created. Please verify your email before signing in.";
+        setInfo(infoMessage);
+        toast.success(`Welcome ${displayName}`, infoMessage, 5200);
         return;
       }
+
+      toast.success(
+        `Welcome ${displayName}`,
+        "Your account is ready and you are now signed in.",
+      );
 
       router.replace("/dashboard");
       router.refresh();
     } catch (submitError) {
-      const message = submitError instanceof Error
+      const rawMessage = submitError instanceof Error
         ? submitError.message
         : "Unable to create account. Please check your details and redirect URL configuration.";
+      const message = toSignupErrorMessage(rawMessage);
       setError(message);
+      toast.error("Account creation failed", message);
     } finally {
       setLoading(false);
     }
