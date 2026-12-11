@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Briefcase,
@@ -33,6 +33,12 @@ import { cn } from "@/lib/cn";
 
 type ShowcaseTab = "features" | "how" | "use-cases" | "pricing";
 
+type ShowcaseTabItem = {
+  key: ShowcaseTab;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+};
+
 type PricingPlan = {
   name: "Basic" | "Standard" | "Business";
   monthlyPrice: string;
@@ -49,11 +55,11 @@ const rotatingHeroLines = [
   "Clarity for legal, business and personal documents.",
 ] as const;
 
-const showcaseTabs: Array<{ key: ShowcaseTab; label: string }> = [
-  { key: "features", label: "Features" },
-  { key: "how", label: "How it works" },
-  { key: "use-cases", label: "Use cases" },
-  { key: "pricing", label: "Pricing" },
+const showcaseTabs: ShowcaseTabItem[] = [
+  { key: "features", label: "Features", icon: Sparkles },
+  { key: "how", label: "How it works", icon: ScanText },
+  { key: "use-cases", label: "Use cases", icon: Briefcase },
+  { key: "pricing", label: "Pricing", icon: Wallet },
 ];
 
 const featureItems = [
@@ -341,7 +347,7 @@ function FeaturesPanel({
           return (
             <Card
               key={item.title}
-              className="glass-luxe group relative min-w-[84%] snap-start overflow-hidden p-4 transition-transform duration-300 hover:-translate-y-0.5 sm:min-w-0"
+              className="glass-luxe group relative min-w-[min(72vw,16.5rem)] max-w-full snap-start overflow-hidden p-4 transition-transform duration-300 hover:-translate-y-0.5 sm:min-w-0"
             >
               <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-subtle-violet)] text-[var(--color-primary)]">
                 <Icon className="h-4.5 w-4.5" />
@@ -472,7 +478,7 @@ function HowItWorksPanel({ reducedMotion }: { reducedMotion: boolean }) {
         ].map((step, index) => {
           const Icon = step.icon;
           return (
-            <Card key={step.title} className="glass-luxe relative min-w-[84%] snap-start p-4 md:min-w-0">
+            <Card key={step.title} className="glass-luxe relative min-w-[min(72vw,16.5rem)] max-w-full snap-start p-4 md:min-w-0">
               {index < 2 ? (
                 <div className="pointer-events-none absolute right-[-0.8rem] top-1/2 hidden h-px w-5 bg-[var(--color-border-strong)] md:block" />
               ) : null}
@@ -531,7 +537,7 @@ function UseCasesPanel({ reducedMotion }: { reducedMotion: boolean }) {
       {useCaseItems.map((item) => {
         const Icon = item.icon;
         return (
-          <motion.div key={item.title} variants={staggerItemVariants} className="min-w-[84%] snap-start sm:min-w-0">
+          <motion.div key={item.title} variants={staggerItemVariants} className="min-w-[min(72vw,16.5rem)] max-w-full snap-start sm:min-w-0">
             <Card className="glass-luxe group overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5">
               <div className="mb-3 flex items-center justify-between">
                 <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-subtle-violet)] text-[var(--color-primary)]">
@@ -560,7 +566,7 @@ function PricingPanel({ reducedMotion }: { reducedMotion: boolean }) {
       transition={reducedMotion ? { duration: 0 } : undefined}
     >
       {pricingPlans.map((plan) => (
-        <motion.div key={plan.name} variants={staggerItemVariants} className="h-full min-w-[84%] snap-start xl:min-w-0">
+        <motion.div key={plan.name} variants={staggerItemVariants} className="h-full min-w-[min(72vw,16.5rem)] max-w-full snap-start xl:min-w-0">
           <Card
             className={cn(
               "glass-luxe h-full p-4",
@@ -620,8 +626,6 @@ export function LandingPage() {
   const reducedMotion = !!useReducedMotion();
 
   const typedHeadline = reducedMotion ? headlineText : headlineText.slice(0, typedCount);
-  const activeShowcaseIndex = showcaseTabs.findIndex((tab) => tab.key === activeShowcase);
-
   const activateShowcase = (next: ShowcaseTab) => {
     if (next === activeShowcase) {
       return;
@@ -808,7 +812,7 @@ export function LandingPage() {
         <section
           id="showcase"
           ref={showcaseRef}
-          className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6 lg:px-8"
+          className="mx-auto w-full max-w-6xl overflow-x-clip px-4 pb-8 sm:px-6 lg:px-8"
           aria-label="Interactive product showcase"
         >
           <div className="glass-luxe-strong relative overflow-hidden rounded-3xl p-3 sm:p-4 lg:p-5">
@@ -821,13 +825,13 @@ export function LandingPage() {
                   Product showcase
                 </p>
 
-                <div className="relative -mx-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0">
-                  <div className="relative flex min-w-max gap-2 lg:min-w-0 lg:flex-col lg:gap-2">
+                <div className="relative px-0 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0">
+                  <div className="relative grid grid-cols-2 gap-1.5 lg:min-w-0 lg:grid-cols-1 lg:gap-2">
                     <span className="pointer-events-none absolute bottom-3 left-[17px] top-3 hidden w-px bg-[linear-gradient(180deg,rgba(109,74,255,0.36),rgba(109,74,255,0.08))] lg:block" />
 
-                    {showcaseTabs.map((item, index) => {
+                    {showcaseTabs.map((item) => {
                       const active = activeShowcase === item.key;
-                      const visited = index <= activeShowcaseIndex;
+                      const TabIcon = item.icon;
 
                       return (
                         <motion.button
@@ -837,7 +841,7 @@ export function LandingPage() {
                           whileHover={reducedMotion ? undefined : { y: -1 }}
                           whileTap={reducedMotion ? undefined : { scale: 0.985 }}
                           className={cn(
-                            "group relative rounded-xl px-3 py-2.5 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]",
+                            "group relative rounded-xl px-2.5 py-2 text-left text-xs leading-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] sm:px-3 sm:py-2.5 sm:text-sm sm:leading-5",
                             active ? "text-[var(--color-primary)]" : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]",
                           )}
                           aria-current={active ? "true" : undefined}
@@ -850,21 +854,14 @@ export function LandingPage() {
                             />
                           ) : null}
 
-                          <span className="relative inline-flex items-center gap-2.5">
-                            <span className="relative inline-flex h-3 w-3 items-center justify-center">
-                              <span
-                                className={cn(
-                                  "h-2.5 w-2.5 rounded-full border transition-colors",
-                                  active || visited
-                                    ? "border-[var(--color-primary)] bg-[var(--color-primary)]"
-                                    : "border-[var(--color-border-strong)] bg-[var(--color-page)]",
-                                )}
-                              />
+                          <span className="relative inline-flex items-center gap-1.5 sm:gap-2.5">
+                            <span className="relative inline-flex h-4 w-4 items-center justify-center">
+                              <TabIcon className={cn("h-4 w-4", active ? "text-[var(--color-primary)]" : "text-[var(--color-muted)]")} />
                               {active && !reducedMotion ? (
                                 <motion.span
-                                  className="absolute h-3.5 w-3.5 rounded-full"
-                                  style={{ backgroundColor: "rgb(var(--color-primary-rgb) / 0.28)" }}
-                                  animate={{ scale: [1, 1.35, 1], opacity: [0.65, 0.15, 0.65] }}
+                                  className="absolute h-5 w-5 rounded-full"
+                                  style={{ backgroundColor: "rgb(var(--color-primary-rgb) / 0.16)" }}
+                                  animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0.1, 0.5] }}
                                   transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
                                 />
                               ) : null}
@@ -878,9 +875,9 @@ export function LandingPage() {
                 </div>
               </aside>
 
-              <div className="glass-luxe rounded-2xl p-4 sm:p-5 lg:p-6">
-                <div className="mb-4 flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-                  <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--color-text)] sm:text-2xl">
+              <div className="glass-luxe min-w-0 rounded-2xl p-4 sm:p-5 lg:p-6">
+                <div className="mb-4 flex flex-col gap-2 border-b border-[var(--color-border)] pb-3 sm:flex-row sm:items-center sm:justify-between">
+                  <h2 className="min-w-0 text-xl font-semibold tracking-[-0.02em] text-[var(--color-text)] sm:text-2xl">
                     {activeShowcase === "features"
                       ? "Feature capabilities"
                       : activeShowcase === "how"
@@ -889,7 +886,7 @@ export function LandingPage() {
                           ? "Real-world use cases"
                           : "Simple pricing"}
                   </h2>
-                  <Badge variant="neutral">Interactive</Badge>
+                  <Badge variant="neutral" className="w-fit">Interactive</Badge>
                 </div>
 
                 <AnimatePresence mode="wait" initial={false}>
