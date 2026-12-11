@@ -164,12 +164,22 @@ const pricingPlans: PricingPlan[] = [
   },
 ];
 
+const STORY_VIEWED_KEY = "niyora-story-viewed";
+
 function getTrialUsedPreference() {
   if (typeof window === "undefined") {
     return false;
   }
 
   return window.localStorage.getItem("niyora-trial-used") === "true";
+}
+
+function getStoryViewedPreference() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return window.localStorage.getItem(STORY_VIEWED_KEY) === "true";
 }
 
 const panelContainerVariants = {
@@ -317,17 +327,21 @@ function FeaturesPanel({
     <motion.div
       variants={staggerContainerVariants}
       initial="hidden"
-      animate="show"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.2 }}
       className="space-y-4"
       transition={reducedMotion ? { duration: 0 } : undefined}
     >
-      <motion.div variants={staggerItemVariants} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <motion.div
+        variants={staggerItemVariants}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:gap-3 sm:overflow-visible sm:pb-0 sm:snap-none sm:grid-cols-2 xl:grid-cols-3"
+      >
         {featureItems.map((item) => {
           const Icon = item.icon;
           return (
             <Card
               key={item.title}
-              className="glass-luxe group relative overflow-hidden p-4 transition-transform duration-300 hover:-translate-y-0.5"
+              className="glass-luxe group relative min-w-[84%] snap-start overflow-hidden p-4 transition-transform duration-300 hover:-translate-y-0.5 sm:min-w-0"
             >
               <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-subtle-violet)] text-[var(--color-primary)]">
                 <Icon className="h-4.5 w-4.5" />
@@ -430,11 +444,15 @@ function HowItWorksPanel({ reducedMotion }: { reducedMotion: boolean }) {
     <motion.div
       variants={staggerContainerVariants}
       initial="hidden"
-      animate="show"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.2 }}
       className="space-y-4"
       transition={reducedMotion ? { duration: 0 } : undefined}
     >
-      <motion.div variants={staggerItemVariants} className="grid gap-3 md:grid-cols-3">
+      <motion.div
+        variants={staggerItemVariants}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 md:grid md:gap-3 md:overflow-visible md:pb-0 md:snap-none md:grid-cols-3"
+      >
         {[
           {
             title: "Upload your document",
@@ -454,7 +472,7 @@ function HowItWorksPanel({ reducedMotion }: { reducedMotion: boolean }) {
         ].map((step, index) => {
           const Icon = step.icon;
           return (
-            <Card key={step.title} className="glass-luxe relative p-4">
+            <Card key={step.title} className="glass-luxe relative min-w-[84%] snap-start p-4 md:min-w-0">
               {index < 2 ? (
                 <div className="pointer-events-none absolute right-[-0.8rem] top-1/2 hidden h-px w-5 bg-[var(--color-border-strong)] md:block" />
               ) : null}
@@ -505,14 +523,15 @@ function UseCasesPanel({ reducedMotion }: { reducedMotion: boolean }) {
     <motion.div
       variants={staggerContainerVariants}
       initial="hidden"
-      animate="show"
-      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.2 }}
+      className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:gap-3 sm:overflow-visible sm:pb-0 sm:snap-none sm:grid-cols-2 xl:grid-cols-3"
       transition={reducedMotion ? { duration: 0 } : undefined}
     >
       {useCaseItems.map((item) => {
         const Icon = item.icon;
         return (
-          <motion.div key={item.title} variants={staggerItemVariants}>
+          <motion.div key={item.title} variants={staggerItemVariants} className="min-w-[84%] snap-start sm:min-w-0">
             <Card className="glass-luxe group overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5">
               <div className="mb-3 flex items-center justify-between">
                 <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-subtle-violet)] text-[var(--color-primary)]">
@@ -535,12 +554,13 @@ function PricingPanel({ reducedMotion }: { reducedMotion: boolean }) {
     <motion.div
       variants={staggerContainerVariants}
       initial="hidden"
-      animate="show"
-      className="grid gap-3 xl:grid-cols-3"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.2 }}
+      className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 xl:grid xl:gap-3 xl:overflow-visible xl:pb-0 xl:snap-none xl:grid-cols-3"
       transition={reducedMotion ? { duration: 0 } : undefined}
     >
       {pricingPlans.map((plan) => (
-        <motion.div key={plan.name} variants={staggerItemVariants} className="h-full">
+        <motion.div key={plan.name} variants={staggerItemVariants} className="h-full min-w-[84%] snap-start xl:min-w-0">
           <Card
             className={cn(
               "glass-luxe h-full p-4",
@@ -593,6 +613,7 @@ export function LandingPage() {
   const [trialError, setTrialError] = useState<string | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
   const [trialUsed, setTrialUsed] = useState(getTrialUsedPreference);
+  const [storyViewed, setStoryViewed] = useState(getStoryViewedPreference);
   const [storyOpen, setStoryOpen] = useState(false);
   const showcaseRef = useRef<HTMLElement | null>(null);
   const router = useRouter();
@@ -695,6 +716,18 @@ export function LandingPage() {
     } finally {
       setTrialLoading(false);
     }
+  };
+
+  const openStory = () => {
+    setStoryOpen(true);
+    if (!storyViewed) {
+      setStoryViewed(true);
+      window.localStorage.setItem(STORY_VIEWED_KEY, "true");
+    }
+  };
+
+  const closeStory = () => {
+    setStoryOpen(false);
   };
 
   return (
@@ -934,32 +967,7 @@ export function LandingPage() {
 
       <div className="pointer-events-none fixed bottom-5 right-4 z-40 w-[calc(100%-2rem)] max-w-[22rem] sm:bottom-7 sm:right-6 sm:w-80">
         <AnimatePresence mode="wait">
-          {!storyOpen ? (
-            <motion.div
-              key="story-teaser"
-              initial={reducedMotion ? false : { opacity: 0, x: 16, y: 8 }}
-              animate={reducedMotion ? {} : { opacity: 1, x: 0, y: 0 }}
-              exit={reducedMotion ? {} : { opacity: 0, x: 12, y: 8 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-              className="pointer-events-auto glass-luxe rounded-2xl border border-[var(--color-border)] p-4 shadow-[var(--shadow-md)]"
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  A personal note
-                </span>
-                <Heart className="h-4 w-4 text-[var(--color-primary)]" />
-              </div>
-              <p className="text-sm font-medium text-[var(--color-text)]">There&apos;s a story behind Niyora...</p>
-              <button
-                type="button"
-                className="mt-3 text-sm font-semibold text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-hover)]"
-                onClick={() => setStoryOpen(true)}
-              >
-                Discover the story
-              </button>
-            </motion.div>
-          ) : (
+          {storyOpen ? (
             <motion.div
               key="story-expanded"
               initial={reducedMotion ? false : { opacity: 0, x: 16, y: 12 }}
@@ -975,7 +983,7 @@ export function LandingPage() {
                 <button
                   type="button"
                   aria-label="Close story"
-                  onClick={() => setStoryOpen(false)}
+                  onClick={closeStory}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-subtle-violet)] hover:text-[var(--color-text)]"
                 >
                   <X className="h-4 w-4" />
@@ -996,6 +1004,62 @@ export function LandingPage() {
               </p>
               <p className="mt-3 text-sm font-semibold text-[var(--color-text)]">Niyora AI - Understand more. Do more.</p>
             </motion.div>
+          ) : !storyViewed ? (
+            <motion.button
+              key="story-teaser"
+              type="button"
+              initial={reducedMotion ? false : { opacity: 0, x: 16, y: 8 }}
+              animate={
+                reducedMotion
+                  ? {}
+                  : {
+                    opacity: 1,
+                    x: 0,
+                    y: 0,
+                    boxShadow: [
+                      "var(--shadow-md)",
+                      "0 0 0 1px rgb(var(--color-primary-rgb) / 0.24), 0 16px 38px rgb(34 24 74 / 0.22)",
+                      "var(--shadow-md)",
+                    ],
+                  }
+              }
+              exit={reducedMotion ? {} : { opacity: 0, x: 12, y: 8 }}
+              transition={
+                reducedMotion
+                  ? { duration: 0.3, ease: "easeOut" }
+                  : { duration: 0.3, ease: "easeOut", boxShadow: { duration: 2.4, repeat: Infinity } }
+              }
+              className="pointer-events-auto glass-luxe rounded-2xl border border-[var(--color-border)] p-4 text-left shadow-[var(--shadow-md)]"
+              onClick={openStory}
+              aria-label="Discover the story behind Niyora"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  A personal note
+                </span>
+                <Heart className="h-4 w-4 text-[var(--color-primary)]" />
+              </div>
+              <p className="text-sm font-medium text-[var(--color-text)]">There&apos;s a story behind Niyora...</p>
+              <span className="mt-3 inline-block text-sm font-semibold text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-hover)]">
+                Discover the story
+              </span>
+            </motion.button>
+          ) : (
+            <motion.button
+              key="story-reopen"
+              type="button"
+              initial={reducedMotion ? false : { opacity: 0, x: 16, y: 12 }}
+              animate={reducedMotion ? {} : { opacity: 1, x: 0, y: 0 }}
+              exit={reducedMotion ? {} : { opacity: 0, x: 12, y: 8 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-glass-strong)] px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--color-subtle-violet)] hover:text-[var(--color-text)]"
+              onClick={openStory}
+              aria-label="Reopen the story behind Niyora"
+            >
+              <Heart className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+              Story behind Niyora
+            </motion.button>
           )}
         </AnimatePresence>
       </div>

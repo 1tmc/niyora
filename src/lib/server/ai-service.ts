@@ -2,7 +2,8 @@ import { retrieveRelevantChunks, type RetrievedChunk } from "@/lib/server/conten
 import { getGeminiClient, getGeminiModel } from "@/lib/server/gemini-client";
 
 const MAX_INPUT_CHARS = 140_000;
-const FALLBACK_GEMINI_MODEL = "gemini-flash-latest";
+const MAX_TRANSIENT_RETRIES = 2;
+const INITIAL_RETRY_DELAY_MS = 350;
 
 type AiJsonResponse = {
   [key: string]: unknown;
@@ -86,16 +87,32 @@ function extractProviderError(error: unknown) {
 }
 
 function logProviderFailure(error: unknown) {
-  if (process.env.NODE_ENV === "production") {
-    return;
-  }
-
   const parsed = extractProviderError(error);
   console.error("[AI_PROVIDER_ERROR]", {
     status: parsed.status,
     code: parsed.code,
     name: parsed.name,
     message: sanitizeProviderMessage(parsed.message),
+  });
+}
+
+function isTransientProviderError(error: unknown) {
+  const parsed = extractProviderError(error);
+
+  if (parsed.status === 503 || parsed.status === 429) {
+    return true;
+  }
+
+  return (
+    parsed.normalized.includes("unavailable") ||
+    parsed.normalized.includes("temporarily") ||
+    parsed.normalized.includes("rate limit")
+  );
+}
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
   });
 }
 
@@ -223,6 +240,24 @@ function toFriendlyAiError(error: unknown): AiProviderError {
   }
 
   if (
+    parsed.status === 503 ||
+    parsed.normalized.includes("unavailable") ||
+    parsed.normalized.includes("temporarily") ||
+    parsed.normalized.includes("high demand")
+  ) {
+    return new AiProviderError(
+      "Niyora AI is temporarily unavailable due to high demand from the AI provider. Please try again shortly.",
+      {
+        kind: "provider_failure",
+        status: 503,
+        code: "provider_unavailable",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (
     parsed.normalized.includes("network") ||
     parsed.normalized.includes("fetch") ||
     parsed.normalized.includes("timed out") ||
@@ -281,18 +316,29 @@ async function callGeminiJson<T extends AiJsonResponse>(input: {
 
   try {
     let response;
-    try {
-      response = await generateWithModel(configuredModel);
-    } catch (primaryError) {
-      if (
-        configuredModel !== FALLBACK_GEMINI_MODEL &&
-        isUnsupportedModelError(primaryError)
-      ) {
-        logProviderFailure(primaryError);
-        response = await generateWithModel(FALLBACK_GEMINI_MODEL);
-      } else {
-        throw primaryError;
+
+    for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt += 1) {
+      try {
+        response = await generateWithModel(configuredModel);
+        break;
+      } catch (attemptError) {
+        logProviderFailure(attemptError);
+
+        if (isUnsupportedModelError(attemptError)) {
+          throw attemptError;
+        }
+
+        if (!isTransientProviderError(attemptError) || attempt >= MAX_TRANSIENT_RETRIES) {
+          throw attemptError;
+        }
+
+        const delayMs = INITIAL_RETRY_DELAY_MS * 2 ** attempt;
+        await sleep(delayMs);
       }
+    }
+
+    if (!response) {
+      throw new Error("AI provider returned an empty response.");
     }
 
     const raw = response.text;
