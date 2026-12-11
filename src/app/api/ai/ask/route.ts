@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { askFromDocument } from "@/lib/server/ai-service";
+import { AiProviderError, askFromDocument } from "@/lib/server/ai-service";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { requireUser } from "@/lib/server/auth";
 import { getOwnedDocument } from "@/lib/server/document-access";
@@ -70,6 +70,16 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof AiProviderError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: error.details.code,
+        },
+        { status: error.details.status },
+      );
+    }
+
     const message = error instanceof Error ? error.message : "Unable to answer this question.";
     return NextResponse.json({ error: message }, { status: 500 });
   }

@@ -164,7 +164,7 @@ function SidebarContent({
     <div className="flex h-full flex-col">
       {showBrand ? (
         <div className={cn("flex items-center border-b border-[var(--color-border)] px-4 py-4", collapsed ? "justify-center" : "justify-start")}>
-          <Link href="/" aria-label="Niyora home" onClick={onNavigate}>
+          <Link href="/" aria-label="Niyora AI home" onClick={onNavigate}>
             <NiyoraLogo size="sm" symbolOnly={collapsed} />
           </Link>
         </div>
@@ -197,7 +197,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [userName, setUserName] = useState("Niyora User");
+  const [userName, setUserName] = useState("Niyora AI User");
+  const [userGreetingName, setUserGreetingName] = useState("there");
   const [userInitials, setUserInitials] = useState("NU");
   const userMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -218,7 +219,14 @@ export function DashboardShell({ children }: DashboardShellProps) {
         const nextName =
           payload.profile.full_name?.trim() ||
           payload.profile.email?.trim() ||
-          "Niyora User";
+          "Niyora AI User";
+
+        const firstNameFromFullName = payload.profile.full_name
+          ?.trim()
+          .split(/\s+/)
+          .filter(Boolean)[0];
+        const emailPrefix = payload.profile.email?.split("@")[0]?.trim();
+        const nextGreetingName = firstNameFromFullName || emailPrefix || "there";
 
         const initials = nextName
           .split(/\s+/)
@@ -228,6 +236,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           .join("") || "NU";
 
         setUserName(nextName);
+        setUserGreetingName(nextGreetingName);
         setUserInitials(initials);
       } catch {
         // Keep default user label if profile fetch fails.
@@ -334,22 +343,19 @@ export function DashboardShell({ children }: DashboardShellProps) {
               </button>
 
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium uppercase tracking-wide text-[var(--color-muted)]">
-                  Workspace
+                <p className="truncate text-sm font-medium text-[var(--color-text-secondary)]">
+                  Welcome back, {userGreetingName}.
                 </p>
                 <h1 className="truncate text-lg font-semibold text-[var(--color-text)]">{currentMeta.title}</h1>
-                {pathname !== "/dashboard" ? (
-                  <p className="truncate text-xs text-[var(--color-muted)]">Overview / {currentMeta.title}</p>
-                ) : null}
               </div>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
-              <label className="relative hidden sm:block">
+              <label className="field-with-icon-left hidden sm:block">
                 <span className="sr-only">Search dashboard</span>
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+                <Search className="field-icon-left h-4 w-4" />
                 <input
-                  className="input-base h-10 w-56 pl-9"
+                  className="input-base input-with-left-icon h-10 w-56"
                   placeholder="Search"
                   type="search"
                 />
@@ -411,7 +417,6 @@ export function DashboardShell({ children }: DashboardShellProps) {
               </div>
             </div>
           </div>
-          <p className="px-4 pb-3 text-sm text-[var(--color-text-secondary)] sm:px-6 lg:px-8">{currentMeta.description}</p>
         </header>
 
         <main className="p-4 sm:p-6 lg:p-8">

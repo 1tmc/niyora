@@ -1,5 +1,3 @@
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-
 export type ExtractedPage = {
   pageNumber: number;
   text: string;
@@ -47,12 +45,39 @@ async function extractTxt(file: File): Promise<ExtractedDocument> {
 
 async function extractPdf(file: File): Promise<ExtractedDocument> {
   const buffer = await file.arrayBuffer();
-  const pdf = await getDocument({
-    data: new Uint8Array(buffer),
-    useWorkerFetch: false,
-    isEvalSupported: false,
-    useSystemFonts: true,
-  }).promise;
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  let pdf;
+
+  try {
+    const loadingOptions: Parameters<typeof getDocument>[0] & { disableWorker?: boolean } = {
+      data: new Uint8Array(buffer),
+      // This parser runs server-side in Node; forcing worker usage can fail under Turbopack chunk paths.
+      disableWorker: true,
+      useWorkerFetch: false,
+      isEvalSupported: false,
+      useSystemFonts: true,
+    };
+
+    pdf = await getDocument(loadingOptions).promise;
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+
+    if (process.env.NODE_ENV !== "production") {
+      console.error("[document-processing] PDF parsing failed", {
+        errorName: err.name,
+        errorMessage: err.message,
+        errorStack: err.stack,
+      });
+    }
+
+    if (err.message.includes("Setting up fake worker failed") || err.message.includes("pdf.worker.mjs")) {
+      throw new Error(
+        "Unable to process this PDF right now due to a PDF worker loading issue. Please try again.",
+      );
+    }
+
+    throw err;
+  }
 
   const pages: ExtractedPage[] = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {

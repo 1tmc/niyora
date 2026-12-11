@@ -46,7 +46,7 @@ export function NiyoraLogo({
       )}
     >
       <NiyoraIcon size={selectedSize.icon} />
-      <span className="font-semibold leading-none">Niyora</span>
+      <span className="font-semibold leading-none">Niyora AI</span>
     </div>
   );
 }

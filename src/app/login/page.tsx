@@ -46,7 +46,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4 py-10 sm:px-6">
       <section className="surface-card w-full p-6 sm:p-7">
         <h1 className="text-3xl font-semibold tracking-[-0.025em] text-[var(--color-text)]">Welcome back</h1>
-        <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Sign in to continue to your Niyora workspace.</p>
+        <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Sign in to continue to your Niyora AI workspace.</p>
 
         <form className="mt-6 space-y-4" onSubmit={onSubmit}>
           <label className="block">
@@ -90,6 +90,11 @@ export default function LoginPage() {
           <Link href="/signup" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text)]">
             Create account
           </Link>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)]">
+          <Link href="/privacy" className="hover:text-[var(--color-text)]">Privacy</Link>
+          <Link href="/terms" className="hover:text-[var(--color-text)]">Terms</Link>
         </div>
       </section>
     </main>

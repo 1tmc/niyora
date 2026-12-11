@@ -227,7 +227,7 @@ export function UploadPage() {
           Upload a document
         </h2>
         <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)] sm:text-base">
-          Upload a document and let Niyora help you understand it.
+          Upload a document and let Niyora AI help you understand it.
         </p>
       </section>
 

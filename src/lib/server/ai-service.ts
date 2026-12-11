@@ -1,24 +1,116 @@
 import { retrieveRelevantChunks, type RetrievedChunk } from "@/lib/server/content-retrieval";
+import { getGeminiClient, getGeminiModel } from "@/lib/server/gemini-client";
 
-const DEFAULT_MODEL = "gpt-4.1-mini";
 const MAX_INPUT_CHARS = 140_000;
+const FALLBACK_GEMINI_MODEL = "gemini-flash-latest";
 
 type AiJsonResponse = {
   [key: string]: unknown;
 };
 
-function getOpenAiConfig() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing OPENAI_API_KEY environment variable.");
+type AiProviderErrorKind =
+  | "invalid_api_key"
+  | "unsupported_model"
+  | "quota_exhausted"
+  | "rate_limit"
+  | "invalid_request"
+  | "network_failure"
+  | "provider_failure";
+
+type AiProviderErrorDetails = {
+  kind: AiProviderErrorKind;
+  status: number;
+  code: string;
+  providerStatus?: number;
+  providerCode?: string;
+};
+
+export class AiProviderError extends Error {
+  readonly details: AiProviderErrorDetails;
+
+  constructor(message: string, details: AiProviderErrorDetails) {
+    super(message);
+    this.name = "AiProviderError";
+    this.details = details;
+  }
+}
+
+function sanitizeProviderMessage(message: string) {
+  const singleLine = message.replace(/\s+/g, " ").trim();
+  if (singleLine.length <= 280) {
+    return singleLine;
   }
 
-  const configuredModel = process.env.OPENAI_MODEL?.trim();
+  return `${singleLine.slice(0, 280)}...`;
+}
+
+function extractProviderError(error: unknown) {
+  if (!(error instanceof Error)) {
+    return {
+      name: "AIProviderError",
+      message: String(error),
+      normalized: String(error).toLowerCase(),
+      status: undefined as number | undefined,
+      code: undefined as string | undefined,
+    };
+  }
+
+  const unknownError = error as Error & {
+    status?: unknown;
+    code?: unknown;
+    cause?: { status?: unknown; code?: unknown; message?: unknown };
+  };
+
+  const directStatus = Number(unknownError.status);
+  const causeStatus = Number(unknownError.cause?.status);
+  const status = Number.isFinite(directStatus)
+    ? directStatus
+    : Number.isFinite(causeStatus)
+      ? causeStatus
+      : undefined;
+
+  const codeValue =
+    typeof unknownError.code === "string"
+      ? unknownError.code
+      : typeof unknownError.cause?.code === "string"
+        ? unknownError.cause.code
+        : undefined;
 
   return {
-    apiKey,
-    model: configuredModel && configuredModel.length > 0 ? configuredModel : DEFAULT_MODEL,
+    name: error.name || "AIProviderError",
+    message: error.message || "AI request failed.",
+    normalized: (error.message || "").toLowerCase(),
+    status,
+    code: codeValue,
   };
+}
+
+function logProviderFailure(error: unknown) {
+  if (process.env.NODE_ENV === "production") {
+    return;
+  }
+
+  const parsed = extractProviderError(error);
+  console.error("[AI_PROVIDER_ERROR]", {
+    status: parsed.status,
+    code: parsed.code,
+    name: parsed.name,
+    message: sanitizeProviderMessage(parsed.message),
+  });
+}
+
+function isUnsupportedModelError(error: unknown) {
+  const parsed = extractProviderError(error);
+  if (parsed.status !== 400 && parsed.status !== 404) {
+    return false;
+  }
+
+  return (
+    parsed.normalized.includes("model") &&
+    (parsed.normalized.includes("not found") ||
+      parsed.normalized.includes("unsupported") ||
+      parsed.normalized.includes("unknown"))
+  );
 }
 
 function truncateInput(text: string) {
@@ -28,55 +120,190 @@ function truncateInput(text: string) {
   return text.slice(0, MAX_INPUT_CHARS);
 }
 
-async function callOpenAiJson<T extends AiJsonResponse>(input: {
+function parseJsonFromResponseText<T extends AiJsonResponse>(raw: string) {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new Error("AI provider returned an empty response.");
+  }
+
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const jsonPayload = fenced ? fenced[1] : trimmed;
+
+  try {
+    return JSON.parse(jsonPayload) as T;
+  } catch {
+    throw new Error("AI provider returned invalid JSON.");
+  }
+}
+
+function toFriendlyAiError(error: unknown): AiProviderError {
+  const parsed = extractProviderError(error);
+
+  if (
+    parsed.status === 401 ||
+    parsed.status === 403 ||
+    parsed.normalized.includes("api key") ||
+    parsed.normalized.includes("invalid authentication") ||
+    parsed.normalized.includes("unauthenticated")
+  ) {
+    return new AiProviderError(
+      "AI provider credentials are invalid. Please verify GEMINI_API_KEY.",
+      {
+        kind: "invalid_api_key",
+        status: 401,
+        code: "invalid_api_key",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (
+    (parsed.status === 429 && parsed.normalized.includes("quota")) ||
+    parsed.normalized.includes("quota") ||
+    parsed.normalized.includes("resource exhausted")
+  ) {
+    return new AiProviderError(
+      "AI provider quota is exhausted. Please try again later.",
+      {
+        kind: "quota_exhausted",
+        status: 429,
+        code: "quota_exhausted",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (parsed.status === 429 || parsed.normalized.includes("rate limit")) {
+    return new AiProviderError(
+      "AI provider rate limit reached. Please wait a moment and try again.",
+      {
+        kind: "rate_limit",
+        status: 429,
+        code: "rate_limit",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (isUnsupportedModelError(error)) {
+    return new AiProviderError(
+      "Configured GEMINI_MODEL is not supported by the current Gemini API endpoint.",
+      {
+        kind: "unsupported_model",
+        status: 400,
+        code: "unsupported_model",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (
+    parsed.status === 400 ||
+    parsed.normalized.includes("invalid argument") ||
+    parsed.normalized.includes("bad request") ||
+    parsed.normalized.includes("token") ||
+    parsed.normalized.includes("too large") ||
+    parsed.normalized.includes("context") ||
+    parsed.normalized.includes("max input")
+  ) {
+    return new AiProviderError(
+      "AI provider rejected this request as invalid.",
+      {
+        kind: "invalid_request",
+        status: 400,
+        code: "invalid_request",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (
+    parsed.normalized.includes("network") ||
+    parsed.normalized.includes("fetch") ||
+    parsed.normalized.includes("timed out") ||
+    parsed.normalized.includes("econn") ||
+    parsed.normalized.includes("enotfound")
+  ) {
+    return new AiProviderError(
+      "Unable to reach the AI provider right now. Please try again.",
+      {
+        kind: "network_failure",
+        status: 503,
+        code: "network_failure",
+        providerStatus: parsed.status,
+        providerCode: parsed.code,
+      },
+    );
+  }
+
+  if (parsed.normalized.includes("empty response")) {
+    return new AiProviderError("AI provider returned an empty response. Please try again.", {
+      kind: "provider_failure",
+      status: 502,
+      code: "empty_response",
+      providerStatus: parsed.status,
+      providerCode: parsed.code,
+    });
+  }
+
+  return new AiProviderError(`AI request failed (${parsed.name}). Please try again.`, {
+    kind: "provider_failure",
+    status: 502,
+    code: "provider_failure",
+    providerStatus: parsed.status,
+    providerCode: parsed.code,
+  });
+}
+
+async function callGeminiJson<T extends AiJsonResponse>(input: {
   systemPrompt: string;
   userPrompt: string;
 }): Promise<T> {
-  const { apiKey, model } = getOpenAiConfig();
+  const ai = getGeminiClient();
+  const configuredModel = getGeminiModel();
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
+  async function generateWithModel(model: string) {
+    return ai.models.generateContent({
       model,
-      temperature: 0.1,
-      messages: [
-        {
-          role: "system",
-          content: input.systemPrompt,
-        },
-        {
-          role: "user",
-          content: input.userPrompt,
-        },
-      ],
-      response_format: {
-        type: "json_object",
+      contents: input.userPrompt,
+      config: {
+        systemInstruction: input.systemPrompt,
+        temperature: 0.1,
+        responseMimeType: "application/json",
       },
-    }),
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`OpenAI request failed (${response.status}): ${text.slice(0, 400)}`);
-  }
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
-  };
-
-  const raw = payload.choices?.[0]?.message?.content;
-  if (!raw) {
-    throw new Error("OpenAI returned an empty response.");
+    });
   }
 
   try {
-    return JSON.parse(raw) as T;
-  } catch {
-    throw new Error("OpenAI returned invalid JSON.");
+    let response;
+    try {
+      response = await generateWithModel(configuredModel);
+    } catch (primaryError) {
+      if (
+        configuredModel !== FALLBACK_GEMINI_MODEL &&
+        isUnsupportedModelError(primaryError)
+      ) {
+        logProviderFailure(primaryError);
+        response = await generateWithModel(FALLBACK_GEMINI_MODEL);
+      } else {
+        throw primaryError;
+      }
+    }
+
+    const raw = response.text;
+    if (!raw) {
+      throw new Error("AI provider returned an empty response.");
+    }
+
+    return parseJsonFromResponseText<T>(raw);
+  } catch (error) {
+    logProviderFailure(error);
+    throw toFriendlyAiError(error);
   }
 }
 
@@ -115,7 +342,7 @@ export async function askFromDocument(input: {
     .map((entry) => `${entry.role.toUpperCase()}: ${entry.content}`)
     .join("\n");
 
-  const response = await callOpenAiJson<{
+  const response = await callGeminiJson<{
     answer: string;
     foundInDocument: boolean;
     missingInformation?: string;
@@ -167,7 +394,7 @@ export async function summarizeDocument(input: {
     limit: 8,
   });
 
-  const response = await callOpenAiJson<{
+  const response = await callGeminiJson<{
     summary: string;
     importantPoints: string[];
     extracted: {
@@ -223,7 +450,7 @@ export async function simplifyDocument(input: {
   documentContent: string;
   instruction?: string;
 }) {
-  const response = await callOpenAiJson<{
+  const response = await callGeminiJson<{
     simplifiedText: string;
     disclaimer: string;
   }>({
@@ -248,7 +475,7 @@ export async function simplifyDocument(input: {
 export async function extractInformation(input: {
   documentContent: string;
 }) {
-  const response = await callOpenAiJson<{
+  const response = await callGeminiJson<{
     dates: string[];
     names: string[];
     amounts: string[];
@@ -277,7 +504,7 @@ export async function rewriteDocument(input: {
   documentContent: string;
   rewriteInstruction: string;
 }) {
-  const response = await callOpenAiJson<{
+  const response = await callGeminiJson<{
     rewrittenText: string;
     disclaimer: string;
   }>({

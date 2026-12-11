@@ -13,6 +13,7 @@ import {
   FileSignature,
   FileText,
   GraduationCap,
+  Heart,
   Languages,
   LoaderCircle,
   MessageSquareText,
@@ -21,6 +22,7 @@ import {
   TextCursorInput,
   Upload,
   Wallet,
+  X,
 } from "lucide-react";
 import { NiyoraLogo } from "@/components/brand/niyora-logo";
 import { Badge } from "@/components/ui/badge";
@@ -591,6 +593,7 @@ export function LandingPage() {
   const [trialError, setTrialError] = useState<string | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
   const [trialUsed, setTrialUsed] = useState(getTrialUsedPreference);
+  const [storyOpen, setStoryOpen] = useState(false);
   const showcaseRef = useRef<HTMLElement | null>(null);
   const router = useRouter();
   const reducedMotion = !!useReducedMotion();
@@ -705,7 +708,7 @@ export function LandingPage() {
 
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-glass)] backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/" aria-label="Niyora home" className="flex items-center">
+          <Link href="/" aria-label="Niyora AI home" className="flex items-center">
             <span className="hidden sm:block">
               <NiyoraLogo size="md" />
             </span>
@@ -758,7 +761,7 @@ export function LandingPage() {
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button size="lg" onClick={() => router.push("/signup")}>Get started free</Button>
-              <Button size="lg" variant="secondary" onClick={() => scrollToShowcase("features")}>Explore Niyora</Button>
+              <Button size="lg" variant="secondary" onClick={() => scrollToShowcase("features")}>Explore Niyora AI</Button>
             </div>
             <div className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
               <CheckCircle2 className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
@@ -848,7 +851,7 @@ export function LandingPage() {
                     {activeShowcase === "features"
                       ? "Feature capabilities"
                       : activeShowcase === "how"
-                        ? "How Niyora works"
+                        ? "How Niyora AI works"
                         : activeShowcase === "use-cases"
                           ? "Real-world use cases"
                           : "Simple pricing"}
@@ -896,7 +899,7 @@ export function LandingPage() {
               Ready to make every document easier to understand?
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[var(--color-text-secondary)] sm:text-base">
-              Start with Niyora and move from raw files to confident decisions in minutes.
+              Start with Niyora AI and move from raw files to confident decisions in minutes.
             </p>
             <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Button size="lg" onClick={() => router.push("/signup")}>Get started now</Button>
@@ -911,21 +914,91 @@ export function LandingPage() {
           <div>
             <NiyoraLogo size="sm" />
             <p className="mt-2 max-w-md text-sm text-[var(--color-text-secondary)]">
-              Niyora helps you turn dense documents into clear actions with grounded AI guidance.
+              Niyora AI helps you turn dense documents into clear actions with grounded AI guidance.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--color-text-secondary)]">
             <button type="button" className="hover:text-[var(--color-text)]" onClick={() => scrollToShowcase("features")}>Product</button>
             <button type="button" className="hover:text-[var(--color-text)]" onClick={() => scrollToShowcase("pricing")}>Pricing</button>
+            <Link href="/privacy" className="hover:text-[var(--color-text)]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[var(--color-text)]">Terms</Link>
             <Link href="/login" className="hover:text-[var(--color-text)]">Sign in</Link>
             <Link href="/signup" className="hover:text-[var(--color-text)]">Get started</Link>
           </div>
         </div>
         <div className="border-t border-[var(--color-border)] px-4 py-3 text-center text-xs text-[var(--color-text-secondary)] sm:px-6 lg:px-8">
-          {`© ${new Date().getFullYear()} Niyora. All rights reserved.`}
+          {`© ${new Date().getFullYear()} Niyora AI. All rights reserved.`}
         </div>
       </footer>
+
+      <div className="pointer-events-none fixed bottom-5 right-4 z-40 w-[calc(100%-2rem)] max-w-[22rem] sm:bottom-7 sm:right-6 sm:w-80">
+        <AnimatePresence mode="wait">
+          {!storyOpen ? (
+            <motion.div
+              key="story-teaser"
+              initial={reducedMotion ? false : { opacity: 0, x: 16, y: 8 }}
+              animate={reducedMotion ? {} : { opacity: 1, x: 0, y: 0 }}
+              exit={reducedMotion ? {} : { opacity: 0, x: 12, y: 8 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+              className="pointer-events-auto glass-luxe rounded-2xl border border-[var(--color-border)] p-4 shadow-[var(--shadow-md)]"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  A personal note
+                </span>
+                <Heart className="h-4 w-4 text-[var(--color-primary)]" />
+              </div>
+              <p className="text-sm font-medium text-[var(--color-text)]">There&apos;s a story behind Niyora...</p>
+              <button
+                type="button"
+                className="mt-3 text-sm font-semibold text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-hover)]"
+                onClick={() => setStoryOpen(true)}
+              >
+                Discover the story
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="story-expanded"
+              initial={reducedMotion ? false : { opacity: 0, x: 16, y: 12 }}
+              animate={reducedMotion ? {} : { opacity: 1, x: 0, y: 0 }}
+              exit={reducedMotion ? {} : { opacity: 0, x: 12, y: 8 }}
+              transition={{ duration: 0.28, ease: "easeOut" }}
+              className="pointer-events-auto glass-luxe-strong rounded-2xl border border-[var(--color-border)] p-4 shadow-[var(--shadow-md)]"
+            >
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">The story behind Niyora</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close story"
+                  onClick={() => setStoryOpen(false)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-subtle-violet)] hover:text-[var(--color-text)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="text-sm leading-6 text-[var(--color-text-secondary)]">
+                Niyora is more than just a name. It&apos;s a name inspired by my family.
+              </p>
+              <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
+                Laura is my wife, and Niya is our little daughter. She is just three months old, and together they are the two people who mean the most to me.
+              </p>
+              <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
+                I brought inspiration from their names together to create Niyora - an AI built with love, purpose, and the hope of helping people understand more and do more.
+              </p>
+              <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
+                A little piece of my family is behind the technology.
+              </p>
+              <p className="mt-3 text-sm font-semibold text-[var(--color-text)]">Niyora AI - Understand more. Do more.</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

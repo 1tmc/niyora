@@ -155,7 +155,7 @@ export function OverviewPage() {
   return (
     <div className="space-y-6">
       <section className="surface-card p-6 sm:p-7">
-        <p className="text-sm font-medium text-[var(--color-primary)]">Welcome back to Niyora.</p>
+        <p className="text-sm font-medium text-[var(--color-primary)]">Welcome back to Niyora AI.</p>
         <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text)]">
           Your intelligent document workspace.
         </h2>
@@ -228,23 +228,23 @@ export function OverviewPage() {
         </div>
 
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+          <label className="field-with-icon-left sm:col-span-2">
+            <Search className="field-icon-left h-4 w-4" />
             <span className="sr-only">Search documents</span>
             <input
               type="search"
-              className="input-base h-10 pl-9"
+              className="input-base input-with-left-icon h-10"
               placeholder="Search documents"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
 
-          <label className="relative">
-            <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+          <label className="field-with-icon-left">
+            <Filter className="field-icon-left h-4 w-4" />
             <span className="sr-only">Filter by type</span>
             <select
-              className="input-base h-10 appearance-none pl-9"
+              className="input-base input-select input-with-left-icon input-with-right-icon h-10"
               value={typeFilter}
               onChange={(event) =>
                 setTypeFilter(event.target.value as "All" | OverviewDocument["type"])
@@ -259,7 +259,7 @@ export function OverviewPage() {
           <label>
             <span className="sr-only">Sort documents</span>
             <select
-              className="input-base h-10"
+              className="input-base input-select input-with-right-icon h-10"
               value={sortBy}
               onChange={(event) =>
                 setSortBy(event.target.value as "newest" | "oldest" | "name")

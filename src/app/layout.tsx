@@ -5,7 +5,10 @@ import "./globals.css";
 const themeInitScript = `(() => {
   try {
     const stored = localStorage.getItem('niyora-theme');
-    const theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const theme =
+      !stored || stored === 'system'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : stored;
     document.documentElement.setAttribute('data-theme', theme);
   } catch (error) {
     document.documentElement.setAttribute('data-theme', 'light');
@@ -25,12 +28,12 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Niyora",
+  title: "Niyora AI",
   description:
     "Your intelligent document workspace. Simplify complex information, discover insights and get answers with AI.",
-  applicationName: "Niyora",
+  applicationName: "Niyora AI",
   keywords: [
-    "Niyora",
+    "Niyora AI",
     "AI document intelligence",
     "document analysis",
     "summarization",

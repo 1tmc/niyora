@@ -114,6 +114,11 @@ export default function SignupPage() {
             Already have an account? Sign in
           </Link>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)]">
+          <Link href="/privacy" className="hover:text-[var(--color-text)]">Privacy</Link>
+          <Link href="/terms" className="hover:text-[var(--color-text)]">Terms</Link>
+        </div>
       </section>
     </main>
   );

@@ -168,7 +168,7 @@ export function SummariesPage() {
             <label className="mt-4 block">
               <span className="sr-only">Document</span>
               <select
-                className="input-base h-10"
+                className="input-base input-select input-with-right-icon h-10"
                 value={selectedDocumentId}
                 onChange={(event) => {
                   setSelectedDocumentId(event.target.value);

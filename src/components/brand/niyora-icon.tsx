@@ -9,7 +9,7 @@ type NiyoraIconProps = {
 export function NiyoraIcon({
   size = 28,
   className,
-  title = "Niyora",
+  title = "Niyora AI",
 }: NiyoraIconProps) {
   return (
     <svg

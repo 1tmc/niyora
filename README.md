@@ -7,7 +7,7 @@ Niyora is a Next.js App Router application for AI-powered document intelligence.
 - Next.js 16 (App Router)
 - TypeScript + React
 - Supabase (Auth, Postgres, Storage, RLS)
-- OpenAI Chat Completions API (server-side only)
+- Google Gemini API via `@google/genai` (server-side only)
 
 ## Environment Variables
 
@@ -19,10 +19,14 @@ cp .env.example .env.local
 
 Required variables:
 
-- `OPENAI_API_KEY`
-- `OPENAI_MODEL` (defaults to `gpt-4o-mini` if you keep the sample)
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+Optional variables:
+
+- `NEXT_PUBLIC_SUPPORT_EMAIL`
 
 ## Supabase Setup
 
@@ -32,15 +36,21 @@ Required variables:
 - Anon public key -> `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 3. Run the SQL migration in your Supabase SQL editor:
 - File: `supabase/migrations/202612090001_init.sql`
+- File: `supabase/migrations/202612110001_support_and_preferences.sql`
 4. Confirm tables exist:
 - `profiles`
 - `documents`
 - `conversations`
 - `messages`
 - `usage_records`
+- `user_preferences`
+- `support_tickets`
+- `support_ticket_replies`
 5. Confirm storage bucket exists:
 - Bucket name: `documents`
 - Private bucket with policies from the migration.
+- Bucket name: `support-attachments`
+- Private bucket with image-only policies from the migration.
 
 ## Local Development
 
@@ -75,6 +85,12 @@ Open [http://localhost:3000](http://localhost:3000).
 - `DELETE /api/conversations/:id`
 - `GET|POST /api/conversations/:id/messages`
 - `GET|PATCH /api/profile`
+- `GET|PATCH /api/preferences`
+- `GET /api/account/subscription`
+- `POST /api/account/delete`
+- `GET|POST /api/support/tickets`
+- `GET /api/support/tickets/:id`
+- `POST /api/support/tickets/:id/replies`
 - `POST /api/ai/ask`
 - `POST /api/ai/summaries`
 - `POST /api/ai/simplify`
@@ -85,7 +101,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Security Notes
 
 - Never expose Supabase service role keys in the browser.
-- OpenAI calls are server-side only.
+- Gemini calls are server-side only.
 - RLS is enabled for all app tables.
 - Storage access is constrained to object paths prefixed by authenticated user UUID.
 

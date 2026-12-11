@@ -308,23 +308,23 @@ export function DocumentsPage() {
 
       <section className="surface-card p-5 sm:p-6">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,0.8fr))]">
-          <label className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+          <label className="field-with-icon-left">
+            <Search className="field-icon-left h-4 w-4" />
             <span className="sr-only">Search documents by filename</span>
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="input-base h-10 pl-9"
+              className="input-base input-with-left-icon h-10"
               placeholder="Search by filename"
             />
           </label>
 
-          <label className="relative">
-            <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+          <label className="field-with-icon-left">
+            <Filter className="field-icon-left h-4 w-4" />
             <span className="sr-only">Filter by document type</span>
             <select
-              className="input-base h-10 appearance-none pl-9"
+              className="input-base input-select input-with-left-icon input-with-right-icon h-10"
               value={typeFilter}
               onChange={(event) =>
                 setTypeFilter(event.target.value as "All" | DocumentType)
@@ -339,7 +339,7 @@ export function DocumentsPage() {
           <label>
             <span className="sr-only">Filter by status</span>
             <select
-              className="input-base h-10"
+              className="input-base input-select input-with-right-icon h-10"
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as "All" | DocumentStatus)
@@ -355,7 +355,7 @@ export function DocumentsPage() {
           <label>
             <span className="sr-only">Sort documents</span>
             <select
-              className="input-base h-10"
+              className="input-base input-select input-with-right-icon h-10"
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as SortBy)}
             >

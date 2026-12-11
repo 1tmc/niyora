@@ -31,22 +31,28 @@ function setTheme(theme: ThemeMode) {
 }
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    if (typeof document === "undefined") {
-      return "light";
-    }
-
-    const activeTheme = document.documentElement.getAttribute("data-theme");
-    if (activeTheme === "light" || activeTheme === "dark") {
-      return activeTheme;
-    }
-
-    return getPreferredTheme();
-  });
+  const [mounted, setMounted] = useState(false);
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
   useEffect(() => {
+    const activeTheme = document.documentElement.getAttribute("data-theme");
+    if (activeTheme === "light" || activeTheme === "dark") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setThemeState(activeTheme);
+    } else {
+      setThemeState(getPreferredTheme());
+    }
+
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) {
+      return;
+    }
+
     setTheme(theme);
-  }, [theme]);
+  }, [mounted, theme]);
 
   const onToggle = () => {
     const nextTheme: ThemeMode = theme === "dark" ? "light" : "dark";
@@ -64,7 +70,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         className,
       )}
     >
-      {theme === "dark" ? (
+      {mounted && theme === "dark" ? (
         <Sun className="h-4.5 w-4.5" />
       ) : (
         <Moon className="h-4.5 w-4.5" />
